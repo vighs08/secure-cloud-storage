@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+  {% set title = "Create account" if registering else "Sign in" %}
+  <h1 class="h3 mb-4">{{ title }}</h1>
+  <form method="post">
+    {{ form.hidden_tag() }}
+    {% for field in form if field.name != "csrf_token" %}
+      <div class="mb-3">
+        {{ field.label(class_="form-label") }}
+        {{ field(class_="form-control", autocomplete=("new-password" if registering else "current-password") if field.name == "password" else field.name) }}
+        {% if registering and field.name == "password" %}
+          <p class="form-text">Use 15–128 characters including uppercase, lowercase, a number and a symbol.</p>
+        {% endif %}
+        {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+      </div>
+    {% endfor %}
+    <button class="btn w-100 mt-2">{{ title }}</button>
+  </form>
+  <div class="mt-4 text-center">
+    {% if registering %}<a href="{{ url_for('auth.login') }}">Back to sign in</a>
+    {% else %}<a href="{{ url_for('auth.register') }}">Create an account</a>{% endif %}
+  </div>
+{% endblock %}

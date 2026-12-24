@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1 class="h4" role="alert">{{ message }}</h1>
+  <a href="{{ url_for('auth.dashboard') }}">Return to my files</a>
+{% endblock %}

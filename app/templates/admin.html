@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1 class="h3">Accounts</h1>
+  <nav class="mb-3"><a href="{{ url_for('auth.dashboard') }}">My files</a> ·
+    <a href="{{ url_for('admin.logs') }}">Audit log</a></nav>
+  {% for user in users %}
+    <article class="border-top py-3">
+      <strong class="text-break">{{ user.username }}</strong> #{{ user.id }} · {{ user.role }}
+      <p>{{ 'Enabled' if user.enabled else 'Disabled' }}{% if user.locked_until > now %} · Locked{% endif %}</p>
+      {% if user.id != g.admin.id %}
+        <div class="d-flex gap-2">
+          {% for action in ['disable' if user.enabled else 'enable', 'unlock'] %}
+            <form method="post" action="{{ url_for('admin.manage', user_id=user.id, action=action) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-sm">{{ action|capitalize }}</button>
+            </form>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </article>
+  {% endfor %}
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+  {% if image %}
+    <h1 class="h3">Set up your authenticator</h1>
+    <p>In Google Authenticator, tap + and scan this QR code. Keep it private.</p>
+    <img class="img-fluid mx-auto" style="max-width:100%" alt="Authenticator setup QR code"
+         src="data:image/png;base64,{{ image }}">
+  {% else %}
+    <h1 class="h3">Verify your sign-in</h1>
+    <p>Open Google Authenticator for your Secure Cloud Storage account.</p>
+  {% endif %}
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="form-label" for="code">Six-digit code</label>
+    <input class="form-control" id="code" name="code" autocomplete="one-time-code"
+           inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required>
+    <button class="btn w-100 mt-3">Verify and sign in</button>
+  </form>
+  {% if not image %}
+    <details class="my-3">
+      <summary>Use a recovery code</summary>
+      <form method="post" class="mt-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="recovery_code">One-time recovery code</label>
+        <input type="password" class="form-control" name="recovery_code" id="recovery_code"
+               autocomplete="off" maxlength="64" required>
+        <button class="btn w-100 mt-2">Verify recovery code</button>
+      </form>
+    </details>
+  {% endif %}
+  <form method="post" action="{{ url_for('auth.logout') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn w-100 mt-2">Cancel</button>
+  </form>
+{% endblock %}

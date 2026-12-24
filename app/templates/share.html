@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+  <a href="{{ url_for('auth.dashboard') }}">Back to my files</a>
+  <h1 class="h4 mt-3 text-break">Share {{ file.filename }}</h1>
+  <p>Recipients can download a copy. Sharing again replaces their expiry.</p>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="username">Recipient username</label>
+    <input class="form-control mb-3" id="username" name="username" maxlength="32" required>
+    <label for="seconds">Access duration</label>
+    <select class="form-select mb-3" id="seconds" name="seconds">
+      {% for seconds, label in periods.items() %}
+        <option value="{{ seconds }}" {% if seconds == 3600 %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn w-100">Grant download access</button>
+  </form>
+  <h2 class="h5 mt-4">Active shares</h2>
+  {% for grant, name in grants %}
+    <article class="border-top py-2">
+      <strong>{{ name }}</strong>
+      <p class="small">Expires {{ grant.expires_at|utc_time }}</p>
+      <form method="post" action="{{ url_for('files.revoke', file_id=file.id, recipient_id=grant.recipient_id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn">Revoke</button>
+      </form>
+    </article>
+  {% else %}<p>No active shares.</p>{% endfor %}
+{% endblock %}

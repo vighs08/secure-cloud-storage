@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1 class="h3">Welcome, {{ user.username }}</h1>
+  <p class="text-break">{{ user.email }}</p>
+  {% if user.role == 'admin' %}
+    <nav class="mb-3"><a href="{{ url_for('admin.accounts') }}">Manage accounts</a> ·
+      <a href="{{ url_for('admin.logs') }}">Audit log</a></nav>
+  {% endif %}
+  <form method="post" action="{{ url_for('files.upload') }}" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="file" class="form-label">Choose one file (up to 10 MB)</label>
+    <input class="form-control" type="file" id="file" name="file" required>
+    <button class="btn w-100 mt-2">Encrypt and upload</button>
+  </form>
+  <h2 class="h5 mt-4">My files</h2>
+  {% for file in files %}
+    <article class="border-top py-3">
+      <strong class="text-break">{{ file.filename }}</strong>
+      <div class="small text-muted">{{ "{:,}".format(file.size) }} bytes · {{ file.backend|upper }}</div>
+      <div class="d-flex align-items-center justify-content-between mt-2">
+        <a href="{{ url_for('files.download', file_id=file.id) }}">Download</a>
+        <a href="{{ url_for('files.share', file_id=file.id) }}">Share</a>
+        <form method="post" action="{{ url_for('files.delete', file_id=file.id) }}"
+              onsubmit="return confirm('Permanently delete this file?')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-sm">Delete</button>
+        </form>
+      </div>
+    </article>
+  {% else %}
+    <p>No files yet.</p>
+  {% endfor %}
+  {% if received %}
+    <h2 class="h5 mt-4">Shared with me</h2>
+    {% for file, owner, expiry in received %}
+      <article class="border-top py-3">
+        <strong class="text-break">{{ file.filename }}</strong>
+        <div class="small">From {{ owner }} · Expires {{ expiry|utc_time }}</div>
+        <a href="{{ url_for('files.download', file_id=file.id) }}">Download</a>
+      </article>
+    {% endfor %}
+  {% endif %}
+  <details class="my-3">
+    <summary>Recovery codes</summary>
+    <p>A new set immediately invalidates every previous code. If you just signed in,
+       wait for the next six-digit code in your authenticator.</p>
+    <form method="post" action="{{ url_for('auth.replace_codes') }}"
+          onsubmit="return confirm('Generate ten codes and invalidate any previous ones?')">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="replace-password">Current password</label>
+      <input class="form-control mb-3" id="replace-password" name="password" type="password"
+             autocomplete="current-password" required>
+      <label for="replace-code">Fresh authenticator code</label>
+      <input class="form-control mb-3" id="replace-code" name="code" inputmode="numeric"
+             autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+      <button class="btn w-100">Generate new recovery codes</button>
+    </form>
+  </details>
+  <form method="post" action="{{ url_for('auth.logout') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn w-100">Sign out</button>
+  </form>
+{% endblock %}

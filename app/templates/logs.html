@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1 class="h3">Audit log</h1>
+  <nav class="mb-3"><a href="{{ url_for('admin.accounts') }}">Accounts</a> ·
+    <a href="{{ url_for('auth.dashboard') }}">My files</a></nav>
+  {% for row in events.items %}
+    <article class="border-top py-2">
+      <strong>{{ row.event|replace('_', ' ')|capitalize }}</strong>
+      <div class="small">{{ row.occurred_at }} UTC · Actor {{ row.actor_id or '—' }}
+        {% if row.target_id %} · Target {{ row.target_id }}{% endif %}</div>
+      {% if row.file_id %}<div class="small text-break">File {{ row.file_id }}</div>{% endif %}
+    </article>
+  {% else %}<p>No events yet.</p>{% endfor %}
+  <nav>
+    {% if events.has_prev %}<a href="?page={{ events.prev_num }}">Newer</a>{% endif %}
+    {% if events.has_next %}<a href="?page={{ events.next_num }}">Older</a>{% endif %}
+  </nav>
+{% endblock %}

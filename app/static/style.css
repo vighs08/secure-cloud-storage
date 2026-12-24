@@ -1,0 +1,8 @@
+body { margin: 0; background: #eef5f5; color: #163641; font-family: system-ui, sans-serif; }
+main.container { max-width: 500px; margin: 8vh auto; padding: 1rem; }
+.brand { text-align: center; font-weight: 700; margin-bottom: 1.5rem; }
+section.card { background: white; padding: 2rem; border-radius: 1.4rem; }
+input.form-control { display: block; width: 100%; box-sizing: border-box; padding: .7rem; }
+button.btn { background: #09635d; color: white; padding: .75rem; border: none; }
+button.btn:hover { background: #054440; color: white; }
+a { color: #09635d; }
