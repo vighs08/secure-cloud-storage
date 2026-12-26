@@ -59,7 +59,7 @@ def manage(user_id, action):
             target.session_version = User.session_version + 1
     audit("admin_" + action, g.admin.id, target_id=user_id)
     db.session.commit()
-    flash("Account updated.")
+    flash("Account updated.", "success")
     return redirect(url_for("admin.accounts"))
 
 

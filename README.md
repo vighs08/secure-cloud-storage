@@ -58,7 +58,23 @@ Integrity check failed. Download blocked. HTTP 409
 Restored copy verified byte for byte. HTTP 200
 ```
 
-Open [127.0.0.1:5000](http://127.0.0.1:5000/), register and enroll a TOTP authenticator. Keep your QR code and recovery codes private. Stop the server with Ctrl+C.
+Open [localhost:5000](http://localhost:5000/), register and choose a second factor. Use localhost consistently for passkeys. Keep your QR code, manual setup key and recovery codes private. Stop the server with Ctrl+C.
+
+### Verification options
+
+The password is always required. Choose one method during setup. To add another, sign in with an enrolled factor, then within five minutes open **Dashboard → Add verification method** and confirm your password. Completing enrollment invalidates older sessions. Keep recovery codes safe. The app currently supports one credential per method and has no self-service factor removal.
+
+| Method | Setup |
+|---|---|
+| Passkey / Windows Hello | On localhost, select Passkey, then Create passkey and follow the device prompt. Use a current browser with WebAuthn JSON support and device verification. For hosting, set PASSKEY_ORIGIN to the exact HTTPS origin including any nonstandard port. Use the same hostname on return. |
+| Authenticator | Scan the QR in a TOTP app or choose manual entry. Use time-based codes with SHA-1, six digits and a 30-second period. Restarting unfinished enrollment changes the key. |
+| Email | Configure a STARTTLS SMTP relay. Codes go to the registered address only. |
+| SMS | Configure a Twilio Messaging sender. During enrollment enter your phone in international format and verify it. Later codes go only to that number. |
+| Recovery | Use one of the ten saved single-use codes after entering your password. Replacing codes still requires a fresh authenticator app OTP. |
+
+For delivery, add the relevant blank entries from `.env.example` to the existing private `.env`, fill them locally and restart the server. Preserve the three application keys. For email, supply SMTP_HOST, SMTP_PORT (default 587), SMTP_USERNAME, SMTP_PASSWORD and SMTP_FROM. For SMS, supply TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_FROM using an approved sender. See [Twilio Messages](https://www.twilio.com/docs/messaging/api/message-resource). Delivery may incur charges. No real messages are sent by tests.
+
+The latest sent code is bound to the pending session, with a one-minute resend cooldown and five minutes total from password verification. Delivery providers receive the destination and message. A verified SMS number is stored in SQLite. Before public deployment add registration abuse controls, provider spending limits and destination restrictions. Prefer passkeys where possible. Email and SMS have additional account takeover risks discussed in the [OWASP MFA guide](https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html).
 
 ### Existing installations
 
@@ -100,7 +116,7 @@ Disabling an account immediately increments its session version. Every subsequen
 ## Demo
 
 1. Open Create account. Enter a username with 3–32 ASCII letters, digits or underscores and a valid email. Choose a unique 15–128 character password with uppercase, lowercase, a digit and a symbol.
-2. Sign in with your password. Open / in another tab to show that the dashboard is still protected.
+2. Sign in with your password. Open `/dashboard` in another tab to show that the dashboard is still protected.
 3. In Google Authenticator select + and scan the QR code privately. Enter the six-digit code within five minutes. Only the current 30-second time step is accepted. Use automatic time on the phone and PC. Restarting sign-in before confirmation generates a new QR code.
 4. Sign out and sign in again. The QR code is gone. Try the same code within the same time step to show replay rejection. Wait for a fresh code and enter it to open the dashboard.
 5. Try three wrong passwords, then the correct password followed by two wrong codes. The account locks for 15 minutes. Demonstrate recovery without waiting with `.\.venv\Scripts\python.exe -m pytest tests/test_lockout.py -v`.
@@ -149,7 +165,9 @@ flowchart LR
     Flask --> Forms[Flask-WTF validation]
     Forms --> Auth[Argon2id password check]
     Auth -->|Correct password| Pending[Five-minute pending session]
-    Pending -->|First login| QR[Scan setup QR]
+    Pending -->|Authenticator setup| QR[Scan QR or enter setup key]
+    Pending --> Alternatives[Passkey or configured email or SMS code]
+    Alternatives --> Gate
     QR --> OTP[Verify TOTP and reject replay]
     Pending -->|Already enrolled| OTP
     Pending -->|Already enrolled| Recovery[Consume one unused recovery code]
@@ -181,6 +199,7 @@ flowchart LR
 erDiagram
     USERS ||--o{ FILES : owns
     USERS ||--o{ RECOVERY_CODES : holds
+    USERS ||--o| MFA_OPTIONS : configures
     USERS ||--o{ FILE_SHARES : receives
     FILES ||--o{ FILE_SHARES : permits
     RECOVERY_CODES {
@@ -194,6 +213,17 @@ erDiagram
     }
     USERS o|--o{ AUDIT_LOGS : actor
     USERS o|--o{ AUDIT_LOGS : target
+    MFA_OPTIONS {
+        int user_id PK, FK
+        boolean email_enabled
+        string phone
+        blob credential_id UK
+        blob public_key
+        int sign_count
+        string challenge
+        blob code_digest
+        int next_send
+    }
     USERS {
         int id PK
         string username UK

@@ -1,0 +1,35 @@
+{% macro icon(name, size=22) -%}
+{% set paths = {
+'cloud':'M7 19a5 5 0 0 1-1-9.9A6.5 6.5 0 0 1 18.8 9a5 5 0 0 1-.8 10Z M12 16V9m-3 3 3-3 3 3',
+'lock':'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3',
+'shield':'M12 2 3.5 5v6c0 5 4 9 8.5 11 4.5-2 8.5-6 8.5-11V5Z M8 12l3 3 5-6',
+'phone':'M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2Z M10 18h4 M9 10l2 2 4-4',
+'key':'M14 14a6 6 0 1 0-4-4L2 18v4h4v-3h3v-3h3z M17 7h.1',
+'share':'M8 11l8-5M8 13l8 5 M8 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M22 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M22 19a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+'log':'M8 5H4v17h16V5h-4 M8 2h8v5H8Z M8 12h8m-8 4h5',
+'arrow':'M4 12h16m-6-6 6 6-6 6',
+'down':'M12 3v13m-5-5 5 5 5-5 M4 16v5h16v-5',
+'trash':'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
+'file':'M5 2h9l5 5v15H5Z M14 2v6h5 M8 12h8m-8 4h5',
+'image':'M3 3h18v18H3Z M3 17l5-6 5 5 3-3 5 5 M16 8a1 1 0 1 0 0 .1',
+'archive':'M3 4h18v4H3z M5 8v13h14V8M10 12h4',
+'music':'M10 17V6l11-3v12 M10 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0 M21 15a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+'film':'M3 5h18v14H3z M10 9l5 3-5 3z',
+'folder':'M2 6q0-2 2-2h5l3 3h8q2 0 2 2v10H2Z',
+'check':'M4 12l5 5L20 6',
+'alert':'M12 3a9 9 0 1 0 .1 0 M12 7v6m0 3v.2',
+'exit':'M10 3H4v18h6m-1-9h12l-4-4m4 4-4 4',
+'user':'M16 7a4 4 0 1 0-8 0 4 4 0 0 0 8 0 M4 21v-2a8 6 0 0 1 16 0v2'
+} %}
+<svg width="{{ size }}" height="{{ size }}" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round"><path d="{{ paths[name] }}"/></svg>
+{%- endmacro %}
+
+{% macro filemark(filename) %}
+  {% set ext = filename.split('.')[-1]|lower %}
+  {% set kind = 'image' if ext in ['png','jpg','jpeg','gif','webp','svg'] else 'archive' if ext in ['zip','rar','gz','7z'] else 'music' if ext in ['mp3','wav','ogg'] else 'film' if ext in ['mp4','webm','mov'] else 'file' %}
+  <span class="tile {{ kind }}">{{ icon(kind) }}</span>
+{% endmacro %}
+
+{% macro token() -%}
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{%- endmacro %}

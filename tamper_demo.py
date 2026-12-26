@@ -28,7 +28,7 @@ def demonstrate(folder, interactive):
     client = app.test_client()
 
     def submit(path, **data):
-        page = client.get("/" if path == "/files/upload" else path)
+        page = client.get("/dashboard" if path == "/files/upload" else path)
         token = re.search(rb'name="csrf_token"[^>]*value="([^"]+)"', page.data)
         data["csrf_token"] = token[1].decode()
         if client.post(path, data=data).status_code != 302:

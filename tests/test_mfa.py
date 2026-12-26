@@ -16,12 +16,12 @@ from app.services.totp import authenticator
 def test_password_cannot_skip_otp(client, post, account):
     assert client.get("/mfa").location == "/login"
     assert post("/login", **account).location == "/mfa"
-    assert client.get("/").location == "/login"
+    assert client.get("/dashboard").location == "/login"
     with client.session_transaction() as state:
         assert "pending_id" in state and "verified_user_id" not in state
         state.clear()
         state["user_id"] = 1  # Old Stage 1 cookie
-    assert client.get("/").location == "/login"
+    assert client.get("/dashboard").location == "/login"
 
 
 def test_enrollment_and_replay(app, client, post, account, otp, clock):
@@ -39,11 +39,38 @@ def test_enrollment_and_replay(app, client, post, account, otp, clock):
     post("/logout")
     post("/login", **account)
     assert b"data:image" not in client.get("/mfa").data
-    assert client.get("/").location == "/login"
+    assert client.get("/dashboard").location == "/login"
     assert post("/mfa", code=code).location == "/mfa"
-    assert client.get("/").location == "/login"
+    assert client.get("/dashboard").location == "/login"
     clock(30)
-    assert post("/mfa", code=otp()).location == "/"
+    assert post("/mfa", code=otp()).location == "/dashboard"
+
+
+def test_setup_guides_retry_without_replacing_qr(client, post, account, clock, otp):
+    post("/login", **account)
+    page = client.get("/mfa").data
+    assert b"Scanning alone" in page
+    qr = re.search(rb'data:image/png;base64,([^"]+)', page)[1]
+    wrong = f"{(int(otp()) + 1) % 1000000:06d}"
+    assert post("/mfa", code=wrong).location == "/mfa"
+    retry = client.get("/mfa").data
+    assert qr in retry and b"newest Secure Cloud Storage entry" in retry
+    clock(30)
+    assert b"Save your recovery codes" in post("/mfa", code=otp()).data
+
+
+def test_pending_setup_label_changes_only_on_new_login(client, post, account):
+    def current_label():
+        with client.session_transaction() as state:
+            label = "alice - " + state["setup_nonce"][:6].upper()
+        assert label.encode() in client.get("/mfa").data
+        return label
+
+    post("/login", **account)
+    first = current_label()
+    assert current_label() == first
+    post("/login", **account)
+    assert current_label() != first
 
 
 def test_expired_code(post, account, clock, otp, client):
@@ -53,7 +80,7 @@ def test_expired_code(post, account, clock, otp, client):
     while otp() == previous:
         clock(30)
     assert post("/mfa", code=previous).location == "/mfa"
-    assert client.get("/").location == "/login"
+    assert client.get("/dashboard").location == "/login"
 
 
 def test_pending_challenge_blocked_by_password_lockout(app, post, account, otp, clock, client):
@@ -68,7 +95,7 @@ def test_pending_challenge_blocked_by_password_lockout(app, post, account, otp, 
         other.post("/login", data=dict(username="alice", password="wrong", csrf_token=other_token))
     response = client.post("/mfa", data=dict(code=code, csrf_token=token))
     assert response.location == "/login"
-    assert client.get("/").location == "/login"
+    assert client.get("/dashboard").location == "/login"
 
 
 def test_pending_timeout(post, account, clock, client):
@@ -87,7 +114,7 @@ def test_corrupted_secret_fails_closed(app, post, account, client):
         user.totp_encrypted = blob[:-1] + bytes([blob[-1] ^ 1])
         db.session.commit()
     assert client.get("/mfa").status_code == 503
-    assert client.get("/").location == "/login"
+    assert client.get("/dashboard").location == "/login"
 
 
 def test_key_required():
@@ -126,6 +153,6 @@ def check_upgrade(path):
     response = client.post("/login", data=dict(username="alice", password=password, csrf_token=token))
     assert response.location == "/mfa"
     assert b"data:image/png" in client.get("/mfa").data
-    assert client.get("/").location == "/login"
+    assert client.get("/dashboard").location == "/login"
     with application.app_context():
         db.engine.dispose()

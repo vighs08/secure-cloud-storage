@@ -13,6 +13,7 @@ from ..services.totp import authenticator, verify_code
 from ..services.recovery import issue_codes
 from ..services.sharing import shared_files
 from .mfa import start_challenge
+from ..services.factors import available_methods
 
 auth = Blueprint("auth", __name__)
 
@@ -28,9 +29,9 @@ def register():
             db.session.commit()
         except IntegrityError:
             db.session.rollback()
-            flash("Username or email already registered.")
+            flash("Username or email already registered.", "error")
         else:
-            flash("Account created. Sign in to continue.")
+            flash("Account created. Sign in to continue.", "success")
             return redirect(url_for("auth.login"))
     return render_template("account.html", form=form, registering=True)
 
@@ -42,7 +43,7 @@ def login():
         user = authenticate(form.username.data, form.password.data)
         if user:
             return start_challenge(user)
-        flash("Sign-in failed. Check your details or try again later.")
+        flash("Sign-in failed. Check your details or try again later.", "error")
     return render_template("account.html", form=form, registering=False)
 
 
@@ -59,13 +60,33 @@ def verified_user():
 
 
 @auth.get("/")
+def home():
+    return render_template("home.html")
+
+
+@auth.get("/dashboard")
 def dashboard():
     user = verified_user()
     if not user:
         return redirect(url_for("auth.login"))
     query = db.select(StoredFile).where(StoredFile.owner_id == user.id).order_by(StoredFile.filename)
     return render_template("dashboard.html", user=user, files=db.session.scalars(query).all(),
-                           received=shared_files(user.id))
+                           received=shared_files(user.id), methods=available_methods(user, setup=True))
+
+
+@auth.post("/mfa/add")
+def add_factor():
+    user = verified_user()
+    if not user or time.time() - session.get("verified_at", 0) >= 300:
+        flash("Sign in again before adding a verification method.", "error")
+        return redirect(url_for("auth.login"))
+    method = request.form.get("method")
+    if method not in available_methods(user, setup=True):
+        return redirect(url_for("auth.dashboard"))
+    if not authenticate(user.username, request.form.get("password", "")):
+        flash("Password verification failed or account locked.", "error")
+        return redirect(url_for("auth.dashboard"))
+    return start_challenge(user, adding=method)
 
 
 @auth.post("/recovery-codes")
@@ -73,18 +94,21 @@ def replace_codes():
     user = verified_user()
     if not user:
         return redirect(url_for("auth.login"))
+    if not user.has_totp:
+        flash("Add an authenticator app before replacing recovery codes.", "error")
+        return redirect(url_for("auth.dashboard"))
     # Bind both checks to the current account. Never accept a submitted username.
     if authenticate(user.username, request.form.get("password", "")) is None:
-        flash("Could not verify your password and authenticator code. Try again later.")
+        flash("Could not verify your password and authenticator code. Try again later.", "error")
         return redirect(url_for("auth.dashboard"))
     try:
         totp = authenticator(user)
     except (InvalidTag, ValueError):
         audit("mfa_integrity_failure", user.id)
         db.session.commit()
-        return "Authenticator unavailable. Contact the administrator.", 503
+        return render_template("file_error.html", status=503, message="Authenticator unavailable. Contact the administrator."), 503
     if not verify_code(user, totp, request.form.get("code", ""), int(time.time())):
-        flash("Verification failed. Wait for a new authenticator code and try again.")
+        flash("Verification failed. Wait for a new authenticator code and try again.", "error")
         return redirect(url_for("auth.dashboard"))
     # Consume the OTP and replace the hashes together, or neither.
     codes = issue_codes(user.id)

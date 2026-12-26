@@ -9,3 +9,4 @@ pyotp==2.12.5
 qrcode[pil]==8.3.1
 cryptography==51.0.1
 boto3==1.45.7
+webauthn==3.1.0

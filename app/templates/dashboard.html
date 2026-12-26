@@ -1,63 +1,90 @@
 {% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
 {% block content %}
-  <h1 class="h3">Welcome, {{ user.username }}</h1>
-  <p class="text-break">{{ user.email }}</p>
+<div class="heading">
+  <div><h1>Welcome, {{ user.username }}</h1><p>{{ user.email }}</p></div>
   {% if user.role == 'admin' %}
-    <nav class="mb-3"><a href="{{ url_for('admin.accounts') }}">Manage accounts</a> ·
-      <a href="{{ url_for('admin.logs') }}">Audit log</a></nav>
+    <nav class="actions"><a class="button outline" href="{{ url_for('admin.accounts') }}">Manage accounts</a>
+      <a class="button outline" href="{{ url_for('admin.logs') }}">Audit log</a></nav>
   {% endif %}
-  <form method="post" action="{{ url_for('files.upload') }}" enctype="multipart/form-data">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <label for="file" class="form-label">Choose one file (up to 10 MB)</label>
-    <input class="form-control" type="file" id="file" name="file" required>
-    <button class="btn w-100 mt-2">Encrypt and upload</button>
-  </form>
-  <h2 class="h5 mt-4">My files</h2>
-  {% for file in files %}
-    <article class="border-top py-3">
-      <strong class="text-break">{{ file.filename }}</strong>
-      <div class="small text-muted">{{ "{:,}".format(file.size) }} bytes · {{ file.backend|upper }}</div>
-      <div class="d-flex align-items-center justify-content-between mt-2">
-        <a href="{{ url_for('files.download', file_id=file.id) }}">Download</a>
-        <a href="{{ url_for('files.share', file_id=file.id) }}">Share</a>
-        <form method="post" action="{{ url_for('files.delete', file_id=file.id) }}"
-              onsubmit="return confirm('Permanently delete this file?')">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button class="btn btn-sm">Delete</button>
-        </form>
+</div>
+<div class="columns">
+  <aside>
+    <form class="panel" method="post" action="{{ url_for('files.upload') }}" enctype="multipart/form-data" id="upload">
+      {{ token() }}
+      <h2>Upload a file</h2>
+      <div id="drop">
+        <span class="tile">{{ icon('cloud',30) }}</span>
+        <label for="file">Drop a file or <span>browse</span></label>
+        <input type="file" id="file" name="file" aria-describedby="limit" required>
+        <small id="limit">One file · Up to 10 MB</small>
       </div>
-    </article>
-  {% else %}
-    <p>No files yet.</p>
-  {% endfor %}
-  {% if received %}
-    <h2 class="h5 mt-4">Shared with me</h2>
-    {% for file, owner, expiry in received %}
-      <article class="border-top py-3">
-        <strong class="text-break">{{ file.filename }}</strong>
-        <div class="small">From {{ owner }} · Expires {{ expiry|utc_time }}</div>
-        <a href="{{ url_for('files.download', file_id=file.id) }}">Download</a>
-      </article>
-    {% endfor %}
-  {% endif %}
-  <details class="my-3">
-    <summary>Recovery codes</summary>
-    <p>A new set immediately invalidates every previous code. If you just signed in,
-       wait for the next six-digit code in your authenticator.</p>
-    <form method="post" action="{{ url_for('auth.replace_codes') }}"
-          onsubmit="return confirm('Generate ten codes and invalidate any previous ones?')">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <label for="replace-password">Current password</label>
-      <input class="form-control mb-3" id="replace-password" name="password" type="password"
-             autocomplete="current-password" required>
-      <label for="replace-code">Fresh authenticator code</label>
-      <input class="form-control mb-3" id="replace-code" name="code" inputmode="numeric"
-             autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
-      <button class="btn w-100">Generate new recovery codes</button>
+      <div id="selection" role="status"></div>
+      <button class="button full">{{ icon('lock',17) }} Encrypt and upload</button>
     </form>
-  </details>
-  <form method="post" action="{{ url_for('auth.logout') }}">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <button class="btn w-100">Sign out</button>
-  </form>
+    {% if methods %}
+    <details class="panel">
+      <summary>{{ icon('phone',18) }} Add verification method</summary>
+      <p>Within five minutes of signing in, confirm your password to add a method. This signs out other sessions.</p>
+      <form method="post" action="{{ url_for('auth.add_factor') }}">
+        {{ token() }}
+        <label for="method">New method</label>
+        <select name="method" id="method">
+          {% for name, title in methods.items() %}<option value="{{ name }}">{{ title }}</option>{% endfor %}
+        </select>
+        <label for="factor-password">Current password</label>
+        <input type="password" name="password" id="factor-password" autocomplete="current-password" required>
+        <button class="button full">Continue to verification</button>
+      </form>
+    </details>
+    {% endif %}
+    <details class="panel">
+      <summary>{{ icon('key',18) }} Recovery codes</summary>
+      {% if user.has_totp %}
+      <p>A new set immediately invalidates every previous code. If you just signed in, wait for the next six-digit code in your authenticator.</p>
+      <form method="post" action="{{ url_for('auth.replace_codes') }}" data-confirm="Generate ten codes and invalidate any previous ones?">
+        {{ token() }}
+        <label for="replace-password">Current password</label>
+        <input id="replace-password" name="password" type="password" autocomplete="current-password" required>
+        <label for="replace-code">Fresh authenticator code</label>
+        <input id="replace-code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+        <button class="button full">Generate new recovery codes</button>
+      </form>
+      {% else %}
+        <p>Add an authenticator app first. Replacing recovery codes requires your password and a fresh app code.</p>
+      {% endif %}
+    </details>
+  </aside>
+  <div>
+    <section class="panel">
+      <h2>My files <span class="count">{{ files|length }}</span></h2>
+      {% for file in files %}
+        <article class="entry">
+          {{ filemark(file.filename) }}
+          <div class="grow"><h3>{{ file.filename }}</h3><small>{{ "{:,}".format(file.size) }} bytes · {{ file.backend|upper }}</small></div>
+          <div class="actions">
+            <a class="button outline" href="{{ url_for('files.download', file_id=file.id) }}" aria-label="Download {{ file.filename }}">{{ icon('down',17) }} Download</a>
+            <a class="button outline" href="{{ url_for('files.share', file_id=file.id) }}" aria-label="Share {{ file.filename }}">{{ icon('share',16) }} Share</a>
+            <form method="post" action="{{ url_for('files.delete', file_id=file.id) }}" data-confirm="Permanently delete {{ file.filename }}?">
+              {{ token() }}<button class="button danger" aria-label="Delete {{ file.filename }}" title="Delete">{{ icon('trash',18) }}</button>
+            </form>
+          </div>
+        </article>
+      {% else %}
+        <div class="empty">{{ icon('folder',36) }}<h3>No files yet</h3><p>Choose a file in the upload area to store your first encrypted copy.</p></div>
+      {% endfor %}
+    </section>
+    <section class="panel"><h2>Shared with me <span class="count">{{ received|length }}</span></h2>
+      {% for file, owner, expiry in received %}
+        <article class="entry">
+          {{ filemark(file.filename) }}
+          <div class="grow"><h3>{{ file.filename }}</h3><small>From {{ owner }} · Expires {{ expiry|utc_time }}</small></div>
+          <a class="button outline" href="{{ url_for('files.download', file_id=file.id) }}">{{ icon('down',17) }} Download</a>
+        </article>
+      {% else %}
+        <p class="hint">Files shared with your username will appear here until access expires.</p>
+      {% endfor %}
+    </section>
+  </div>
+</div>
 {% endblock %}

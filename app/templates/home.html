@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <div class="wrap split">
+    <div>
+      <div class="eyebrow">{{ icon('shield',18) }} Encrypted file storage</div>
+      <h1>Your files.<br><span>Your control.</span></h1>
+      <p>Store files with server-side encryption, protect your account with MFA, and decide who can download each file and for how long.</p>
+      <div class="actions">
+        <a class="button" href="{{ url_for('auth.dashboard' if signed else 'auth.register') }}">{{ 'Open dashboard' if signed else 'Get Started' }} {{ icon('arrow',19) }}</a>
+        <a class="button outline" href="#steps">How it works</a>
+      </div>
+    </div>
+    {% include 'encryption_art.html' %}
+  </div>
+</section>
+<section class="wrap band" id="features">
+  <div class="kicker">Features</div>
+  <h2>Protection at every step</h2>
+  <div class="features">
+    {% for glyph, title, copy in [
+      ('lock','AES-256-GCM','The server encrypts each file with a unique key and checks its integrity before download.'),
+      ('phone','Multi-factor authentication','After your password, verify your login with an enrolled passkey or a one-time code.'),
+      ('key','Recovery codes','Save ten single-use codes to sign in with your password when your phone is unavailable.'),
+      ('share','Secure sharing','Grant another account download access for up to seven days. Revoke access whenever you need to.'),
+      ('log','Audit logs','Administrators can review sign-ins, file activity and access changes without extra file permissions.')
+    ] %}
+    <article class="panel reveal"><span class="tile">{{ icon(glyph,25) }}</span><h3>{{ title }}</h3><p>{{ copy }}</p></article>
+    {% endfor %}
+  </div>
+</section>
+<section class="stripe" id="steps"><div class="wrap band">
+  <div class="kicker">How it works</div>
+  <h2>From sign-up to sharing</h2>
+  <div class="steps">
+    {% for title, text in [('Set up your account','Register, choose a verification method and save your recovery codes privately.'), ('Upload a file','Choose a file up to 10 MB. The server encrypts it before writing it to local storage or a configured S3 bucket.'), ('Choose who has access','Share by username, set an expiry, and manage active shares from your dashboard.')] %}
+      <article class="reveal"><b>0{{ loop.index }}</b><h3>{{ title }}</h3><p>{{ text }}</p></article>
+    {% endfor %}
+  </div>
+</div></section>
+<section id="tech" class="wrap band reveal">
+  <div class="kicker">Technology</div>
+  <h2>Inside SecureCloud</h2>
+  <div class="chips">{% for name in ['Python','Flask','SQLAlchemy','SQLite','cryptography','Argon2id','PyOTP','Bootstrap','AWS S3 (optional)'] %}<span>{{ name }}</span>{% endfor %}</div>
+</section>
+{% endblock %}

@@ -1,23 +1,26 @@
 {% extends "base.html" %}
+{% block title %}{{ 'Register' if registering else 'Login' }}{% endblock %}
 {% block content %}
-  {% set title = "Create account" if registering else "Sign in" %}
-  <h1 class="h3 mb-4">{{ title }}</h1>
+<section class="panel narrow">
+  <span class="tile">{{ icon('user' if registering else 'lock') }}</span>
+  <h1>{{ 'Create account' if registering else 'Sign in' }}</h1>
+  <p>{{ 'Choose a verification method after you register.' if registering else 'Enter your details to continue to verification.' }}</p>
   <form method="post">
     {{ form.hidden_tag() }}
-    {% for field in form if field.name != "csrf_token" %}
-      <div class="mb-3">
-        {{ field.label(class_="form-label") }}
-        {{ field(class_="form-control", autocomplete=("new-password" if registering else "current-password") if field.name == "password" else field.name) }}
-        {% if registering and field.name == "password" %}
-          <p class="form-text">Use 15–128 characters including uppercase, lowercase, a number and a symbol.</p>
-        {% endif %}
-        {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+    {% for field in form if field.name != 'csrf_token' %}
+      {{ field.label() }}
+      {{ field(autocomplete=("new-password" if registering else "current-password") if field.name == "password" else field.name,
+               aria_describedby=field.id ~ "-help", aria_invalid="true" if field.errors else "false") }}
+      <div id="{{ field.id }}-help">
+        {% if registering and field.name == 'password' %}<small>Use 15–128 characters with uppercase and lowercase letters, a number and a symbol.</small>{% endif %}
+        {% if registering and field.name == 'username' %}<small>Use 3–32 letters, digits or underscores.</small>{% endif %}
+        {% for error in field.errors %}<small class="invalid" role="alert">{{ error }}</small>{% endfor %}
       </div>
     {% endfor %}
-    <button class="btn w-100 mt-2">{{ title }}</button>
+    <button class="button full">{{ 'Create account' if registering else 'Sign in' }} {{ icon('arrow',18) }}</button>
   </form>
-  <div class="mt-4 text-center">
-    {% if registering %}<a href="{{ url_for('auth.login') }}">Back to sign in</a>
-    {% else %}<a href="{{ url_for('auth.register') }}">Create an account</a>{% endif %}
+  <div class="center">{{ 'Already registered?' if registering else 'New to SecureCloud?' }}
+    <a href="{{ url_for('auth.login' if registering else 'auth.register') }}">{{ 'Sign in' if registering else 'Create an account' }}</a>
   </div>
+</section>
 {% endblock %}

@@ -55,7 +55,7 @@ def send(app, post, account, otp, clock, client, aws):
     post("/login", **account)
     post("/mfa", code=otp())
     app.extensions["s3_storage"] = S3Storage("example-bucket", "ap-south-1")
-    token = re.search(rb'name="csrf_token"[^>]*value="([^"]+)"', client.get("/").data)[1].decode()
+    token = re.search(rb'name="csrf_token"[^>]*value="([^"]+)"', client.get("/dashboard").data)[1].decode()
 
     def submit(path="/files/upload"):
         fields = {"csrf_token": token}

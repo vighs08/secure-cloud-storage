@@ -11,10 +11,29 @@ class User(db.Model):
     failed_attempts = db.Column(db.Integer, nullable=False, default=0)
     locked_until = db.Column(db.Integer, nullable=False, default=0)  # Unix seconds
     totp_encrypted = db.Column(db.LargeBinary)  # Nonce followed by ciphertext and tag
-    last_totp_step = db.Column(db.Integer)  # NULL until enrollment is confirmed
+    last_totp_step = db.Column(db.Integer)  # NULL before MFA, -1 for non-TOTP enrollment
     role = db.Column(db.String(10), nullable=False, default="user", server_default="user")
     enabled = db.Column(db.Boolean, nullable=False, default=True, server_default="1")
     session_version = db.Column(db.Integer, nullable=False, default=0, server_default="0")
+
+    @property
+    def has_totp(self):
+        return self.last_totp_step is not None and self.last_totp_step >= 0
+
+
+class MfaOptions(db.Model):
+    __tablename__ = "mfa_options"
+
+    user_id = db.Column(db.ForeignKey("users.id"), primary_key=True)
+    email_enabled = db.Column(db.Boolean, nullable=False, default=False)
+    phone = db.Column(db.String(16))
+    credential_id = db.Column(db.LargeBinary, unique=True)
+    public_key = db.Column(db.LargeBinary)
+    sign_count = db.Column(db.Integer, default=0)
+    # Only the most recently issued alternative challenge can be used.
+    challenge = db.Column(db.String(64))
+    code_digest = db.Column(db.LargeBinary)
+    next_send = db.Column(db.Integer, default=0, nullable=False)
 
 
 class AuditLog(db.Model):

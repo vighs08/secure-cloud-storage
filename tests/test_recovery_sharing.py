@@ -10,7 +10,7 @@ from app.services.recovery import digest
 from app.services.totp import authenticator
 
 
-def send(browser, path, page="/", **fields):
+def send(browser, path, page="/dashboard", **fields):
     html = browser.get(page).data
     token = re.search(rb'name="csrf_token"[^>]*value="([^"]+)"', html)
     return browser.post(path, data=dict(csrf_token=token[1].decode(), **fields))
@@ -35,19 +35,19 @@ def test_hashes_once_and_replay(app, client, codes, post, account):
         assert hashes == {digest(code) for code in codes}
     with client.session_transaction() as state:
         assert all(code not in str(state) for code in codes)
-    assert codes[0].encode() not in client.get("/").data
+    assert codes[0].encode() not in client.get("/dashboard").data
     assert client.get("/recovery-codes").status_code == 405
     post("/logout")
     assert send(client, "/mfa", "/login", recovery_code=codes[0]).location == "/login"
     assert send(client, "/recovery-codes", "/login").location == "/login"
     post("/login", **account)
     assert send(client, "/recovery-codes", "/mfa").location == "/login"
-    assert post("/mfa", recovery_code=codes[0]).location == "/"
+    assert post("/mfa", recovery_code=codes[0]).location == "/dashboard"
     post("/logout")
     post("/login", **account)
     assert post("/mfa", recovery_code=codes[0]).location == "/mfa"
-    assert client.get("/").location == "/login"
-    assert post("/mfa", recovery_code=codes[1]).location == "/"
+    assert client.get("/dashboard").location == "/login"
+    assert post("/mfa", recovery_code=codes[1]).location == "/dashboard"
     with app.app_context():
         assert len(db.session.scalars(db.select(RecoveryCode)).all()) == 8
         logs = [vars(row) for row in db.session.scalars(db.select(AuditLog))]
@@ -67,7 +67,7 @@ def test_existing_user_and_replacement(app, client, codes, post, account, clock,
     post("/logout")
     post("/login", **account)
     assert post("/mfa", recovery_code=first[0]).location == "/mfa"
-    assert post("/mfa", recovery_code=second[0]).location == "/"
+    assert post("/mfa", recovery_code=second[0]).location == "/dashboard"
 
 
 @pytest.mark.parametrize("failure", ["session_only", "password_only", "otp_only", "wrong_password",
@@ -90,7 +90,7 @@ def test_rotation_requires_both_factors(app, client, codes, account, clock, otp,
         while otp() == fresh:
             clock(30)
     response = send(client, "/recovery-codes", **fields[failure])
-    assert response.location == "/" and b"Save your recovery codes" not in response.data
+    assert response.location == "/dashboard" and b"Save your recovery codes" not in response.data
     with app.app_context():
         assert db.session.get(User, 1).failed_attempts == 1
         assert set(db.session.scalars(db.select(RecoveryCode.digest))) == {digest(c) for c in codes}
@@ -100,12 +100,12 @@ def test_rotation_rejects_enrollment_and_rotation_replay(app, client, codes, acc
     def rotate():
         return send(client, "/recovery-codes", password=account["password"], code=otp())
 
-    assert rotate().location == "/"  # Enrollment already consumed this step.
+    assert rotate().location == "/dashboard"  # Enrollment already consumed this step.
     clock(30)
     replacement = extract(rotate())
     with app.app_context():
         assert db.session.get(User, 1).failed_attempts == 0
-    assert rotate().location == "/"
+    assert rotate().location == "/dashboard"
     with app.app_context():
         assert set(db.session.scalars(db.select(RecoveryCode.digest))) == {digest(c) for c in replacement}
         events = list(db.session.scalars(db.select(AuditLog.event)))
@@ -120,7 +120,7 @@ def test_rotation_shares_login_lockout(app, client, codes, account, clock, otp):
     clock(30)
     send(client, "/recovery-codes", password="wrong", code=otp())
     send(client, "/recovery-codes", password=account["password"], code="bad")
-    assert send(client, "/recovery-codes", password=account["password"], code=otp()).location == "/"
+    assert send(client, "/recovery-codes", password=account["password"], code=otp()).location == "/dashboard"
     assert b"Sign-in failed" in send(other, "/login", "/login", **account).data
     with app.app_context():
         assert db.session.get(User, 1).failed_attempts == 5
@@ -140,7 +140,7 @@ def test_recovery_shares_lockout(app, client, codes, post, account, clock):
     assert b"Sign-in failed" in post("/login", **account).data
     clock(900)
     post("/login", **account)
-    assert post("/mfa", recovery_code=codes[0]).location == "/"
+    assert post("/mfa", recovery_code=codes[0]).location == "/dashboard"
     with app.app_context():
         assert db.session.get(User, 1).failed_attempts == 0
 
@@ -172,14 +172,14 @@ def test_download_only_revoke_and_events(app, client, pair):
     assert client.post(path + "/share").status_code == 400
     assert grant(client, path, "BOB").status_code == 302
     assert b"bob" in client.get(path + "/share").data
-    assert b"Shared with me" in bob.get("/").data
+    assert b"Shared with me" in bob.get("/dashboard").data
     assert bob.get(url).data == b"owned by Alice"
     assert bob.get(path + "/share").status_code == 404
     for action in ("/share", "/delete", "/revoke/2"):
         assert send(bob, path + action).status_code == 404
     assert client.post(path + "/revoke/2").status_code == 400
     assert send(client, path + "/revoke/2").status_code == 302
-    assert bob.get(url).status_code == 404 and b"report.txt" not in bob.get("/").data
+    assert bob.get(url).status_code == 404 and b"report.txt" not in bob.get("/dashboard").data
     assert client.get(url).data == b"owned by Alice"
     with app.app_context():
         events = set(db.session.scalars(db.select(AuditLog.event)))
@@ -194,7 +194,7 @@ def test_expiry_and_renewal(client, pair, clock):
     assert bob.get(path + "/download").status_code == 200
     clock(1)
     assert bob.get(path + "/download").status_code == 404
-    assert b"report.txt" not in bob.get("/").data
+    assert b"report.txt" not in bob.get("/dashboard").data
     assert b"No active shares" in client.get(path + "/share").data
 
 

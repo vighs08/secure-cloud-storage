@@ -38,7 +38,8 @@ def begin_setup(user, now):
     encrypted = nonce + cipher.encrypt(nonce, pyotp.random_base32().encode(), associated_data(user))
     result = db.session.execute(
         update(User)
-        .where(User.id == user.id, User.last_totp_step.is_(None), User.locked_until <= now,
+        .where(User.id == user.id, User.last_totp_step == user.last_totp_step,
+               or_(User.last_totp_step.is_(None), User.last_totp_step == -1), User.locked_until <= now,
                User.enabled.is_(True), User.session_version == user.session_version)
         .values(totp_encrypted=encrypted)
     )

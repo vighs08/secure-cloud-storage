@@ -56,7 +56,7 @@ def share(file_id):
             index_elements=["file_id", "recipient_id"], set_={"expires_at": expires}))
         audit("share_granted", g.user.id, target_id=recipient.id, file_id=record.id)
         db.session.commit()
-        flash("Download access granted.")
+        flash("Download access granted.", "success")
         return redirect(url_for("files.share", file_id=file_id))
 
     grants = db.session.execute(
@@ -73,7 +73,7 @@ def revoke(file_id, recipient_id):
     db.session.delete(grant)
     audit("share_revoked", g.user.id, target_id=recipient_id, file_id=record.id)
     db.session.commit()
-    flash("Download access revoked.")
+    flash("Download access revoked.", "success")
     return redirect(url_for("files.share", file_id=file_id))
 
 
@@ -92,7 +92,7 @@ def unavailable(error):
     if isinstance(error, OSError) and g.get("user"):
         audit("storage_failure", g.user.id)
         db.session.commit()
-    return render_template("file_error.html", message="File service unavailable. Try again later."), 503
+    return render_template("file_error.html", status=503, message="File service unavailable. Try again later."), 503
 
 
 @files.post("/upload")
@@ -123,7 +123,7 @@ def upload():
         if saved:
             destination.delete(file_id)
         raise
-    flash("File encrypted and saved.")
+    flash("File encrypted and saved.", "success")
     return redirect(url_for("auth.dashboard"))
 
 
@@ -135,7 +135,7 @@ def download(file_id):
     except InvalidTag:
         audit("integrity_failure", g.user.id, file_id=record.id)
         db.session.commit()
-        return render_template("file_error.html", message="Integrity check failed. Download blocked."), 409
+        return render_template("file_error.html", status=409, message="Integrity check failed. Download blocked."), 409
     if record.owner_id != g.user.id:
         # A slow storage read can outlast a grant. Check again before releasing bytes.
         authorized_file(file_id, download_only=True)
@@ -168,5 +168,5 @@ def delete(file_id):
         if removed:
             destination.put(identifier, ciphertext)
         raise
-    flash("File deleted.")
+    flash("File deleted.", "success")
     return redirect(url_for("auth.dashboard"))

@@ -1,35 +1,95 @@
 {% extends "base.html" %}
+{% block title %}Authenticator{% endblock %}
 {% block content %}
-  {% if image %}
-    <h1 class="h3">Set up your authenticator</h1>
-    <p>In Google Authenticator, tap + and scan this QR code. Keep it private.</p>
-    <img class="img-fluid mx-auto" style="max-width:100%" alt="Authenticator setup QR code"
-         src="data:image/png;base64,{{ image }}">
+<section class="panel narrow">
+  <span class="tile">{{ icon('phone') }}</span>
+  {% if info %}
+    <h1>{{ methods[info.method] }}</h1>
+    {% if options %}
+      <p>Confirm with your device’s PIN, fingerprint, face recognition or security key.</p>
+      <form method="post" id="passkey-form">
+        {{ token() }}
+        <input type="hidden" name="credential" id="credential">
+        <button type="button" class="button full" id="passkey" disabled>{{ 'Create' if setup else 'Use' }} passkey</button>
+        <p id="passkey-error" role="alert"></p>
+      </form>
+      <script type="application/json" id="passkey-options">{{ options|tojson }}</script>
+      <script defer src="{{ url_for('static', filename='passkey.js') }}"></script>
+      <noscript>Enable JavaScript for passkeys or choose another method.</noscript>
+    {% else %}
+      <p>Check your {{ 'registered email inbox' if info.method == 'email' else 'text messages' }}. Enter the latest six-digit code before the five-minute sign-in window closes.</p>
+      <form method="post">
+        {{ token() }}
+        <label for="delivery_code">Verification code</label>
+        <input class="otp" id="delivery_code" name="delivery_code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" required>
+        <button class="button full">Verify code</button>
+      </form>
+    {% endif %}
+    <form method="post">{{ token() }}<input type="hidden" name="choose_again" value="1">
+      <button class="button quiet full">Back to verification options</button>
+    </form>
   {% else %}
-    <h1 class="h3">Verify your sign-in</h1>
-    <p>Open Google Authenticator for your Secure Cloud Storage account.</p>
+  {% if setup %}
+    <h1>Choose a verification method</h1>
+    <p>Set up one method now. You can add more from your dashboard.</p>
+  {% else %}
+    <h1>Verify your sign-in</h1>
+  {% endif %}
+  {% for name, title in methods.items() if name != 'totp' %}
+    <form method="post">
+      {{ token() }}
+      <input type="hidden" name="start_method" value="{{ name }}">
+      {% if name == 'sms' and setup %}
+        <label for="phone">Your mobile number with country code</label>
+        <input type="tel" id="phone" name="phone" autocomplete="tel" placeholder="+91…" pattern="\+[1-9][0-9]{7,14}" required>
+      {% endif %}
+      <button class="button outline full">{{ title }}</button>
+    </form>
+  {% endfor %}
+  {% if local_hint %}<small class="setup-hint">For a passkey, start sign-in at localhost instead of 127.0.0.1.</small>{% endif %}
+  {% if unavailable %}
+    <small class="setup-hint">Delivery not configured for {{ unavailable|join(' and ')|replace('sms', 'SMS') }}. Choose an available method above or use an authenticator app.</small>
+  {% endif %}
+  {% if 'totp' in methods %}
+  {% if setup %}
+    <h2 class="factor-heading">Authenticator app</h2>
+    <p>Use Microsoft Authenticator, Google Authenticator or another time-based (TOTP) app.</p>
+    {% if manual_key %}
+      <p>Choose manual entry in your app. Use the account label below and enter this private setup key. Select time-based codes, six digits, 30 seconds, SHA-1.</p>
+      <div class="setup-label"><code>{{ manual_key }}</code></div>
+      <a href="{{ url_for('mfa.challenge') }}">Show QR code instead</a>
+    {% else %}
+    <p><strong>1.</strong> Add an account in your app and scan this private QR.</p>
+    <img class="qr" alt="Authenticator setup QR code" src="data:image/png;base64,{{ image }}">
+    <a href="{{ url_for('mfa.challenge', setup='manual') }}">Enter a setup key without scanning</a>
+    {% endif %}
+    <p id="scan-help"><strong>2.</strong> Find this exact entry on your phone and enter its six digits below. Scanning alone won’t advance this page.</p>
+    <div class="setup-label">Secure Cloud Storage<br><strong>{{ label }}</strong></div>
+    <small class="setup-hint">Finish within five minutes. Restarting sign-in creates a different QR and label.</small>
+  {% else %}
+    <p>Enter the current code for Secure Cloud Storage from your authenticator app.</p>
   {% endif %}
   <form method="post">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <label class="form-label" for="code">Six-digit code</label>
-    <input class="form-control" id="code" name="code" autocomplete="one-time-code"
-           inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required>
-    <button class="btn w-100 mt-3">Verify and sign in</button>
+    {{ token() }}
+    <label for="code">Six-digit code</label>
+    <input class="otp" id="code" name="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" required
+           {% if setup %}aria-describedby="scan-help"{% endif %}>
+    {% if image and get_flashed_messages(category_filter=['error']) %}
+      <small class="invalid setup-hint" role="alert">Use the newest Secure Cloud Storage entry and wait for its next code. Check that automatic time is on before trying again.</small>
+    {% endif %}
+    <button class="button full">Verify and sign in</button>
   </form>
-  {% if not image %}
-    <details class="my-3">
-      <summary>Use a recovery code</summary>
-      <form method="post" class="mt-2">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% endif %}
+  {% if not setup %}
+    <details><summary>Use a recovery code</summary>
+      <form method="post">{{ token() }}
         <label for="recovery_code">One-time recovery code</label>
-        <input type="password" class="form-control" name="recovery_code" id="recovery_code"
-               autocomplete="off" maxlength="64" required>
-        <button class="btn w-100 mt-2">Verify recovery code</button>
+        <input type="password" name="recovery_code" id="recovery_code" autocomplete="off" maxlength="64" required>
+        <button class="button full">Verify recovery code</button>
       </form>
     </details>
   {% endif %}
-  <form method="post" action="{{ url_for('auth.logout') }}">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <button class="btn w-100 mt-2">Cancel</button>
-  </form>
+  {% endif %}
+  <form method="post" action="{{ url_for('auth.logout') }}">{{ token() }}<button class="button quiet full">Cancel</button></form>
+</section>
 {% endblock %}

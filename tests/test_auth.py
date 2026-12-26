@@ -34,22 +34,22 @@ def test_duplicates(post, account):
 
 
 def test_login_and_logout(client, post, account, otp, clock):
-    assert client.get("/").location == "/login"
+    assert client.get("/dashboard").location == "/login"
     assert post("/login", **account).location == "/mfa"
     response = post("/mfa", code=otp())
     assert b"Save your recovery codes" in response.data
     cookie = response.headers["Set-Cookie"]
     assert "HttpOnly" in cookie and "SameSite=Lax" in cookie and "Secure" not in cookie
-    assert b"Welcome, alice" in client.get("/").data
+    assert b"Welcome, alice" in client.get("/dashboard").data
     assert client.get("/logout").status_code == 405
     assert post("/logout").location == "/login"
-    assert client.get("/").location == "/login"
+    assert client.get("/dashboard").location == "/login"
 
 
 def test_failures(client, post, account):
     for name in ("alice", "unknown"):
         assert b"Sign-in failed" in post("/login", username=name, password="wrong").data
-        assert client.get("/").location == "/login"
+        assert client.get("/dashboard").location == "/login"
 
 
 @pytest.mark.parametrize("path", ["/login", "/register", "/logout", "/mfa"])
@@ -75,6 +75,6 @@ def test_idle_timeout(client, post, account, monkeypatch, otp, clock):
     start = time.time()
     for seconds in (800, 1600):
         monkeypatch.setattr(time, "time", lambda: start + seconds)
-        assert client.get("/").status_code == 200
+        assert client.get("/dashboard").status_code == 200
     monkeypatch.setattr(time, "time", lambda: start + 2501)
-    assert client.get("/").location == "/login"
+    assert client.get("/dashboard").location == "/login"

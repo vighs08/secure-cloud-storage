@@ -21,7 +21,7 @@ def test_success_resets_counter(post, account, clock, otp):
         if attempt == 0:
             assert b"Save your recovery codes" in response.data
         else:
-            assert response.location == "/"
+            assert response.location == "/dashboard"
         post("/logout")
         clock(30)
 
@@ -40,7 +40,7 @@ def test_shared_limit_across_challenges(app, post, account, otp, clock, client):
         assert db.session.scalar(db.select(User)).failed_attempts == 4
     wrong = f"{(int(otp()) + 1) % 1000000:06d}"
     assert post("/mfa", code=wrong).location == "/login"
-    assert client.get("/").location == "/login"
+    assert client.get("/dashboard").location == "/login"
     assert b"Sign-in failed" in post("/login", **account).data
     clock(900)
     assert post("/login", **account).location == "/mfa"

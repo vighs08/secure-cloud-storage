@@ -1,29 +1,35 @@
 {% extends "base.html" %}
+{% block title %}Share a file{% endblock %}
 {% block content %}
-  <a href="{{ url_for('auth.dashboard') }}">Back to my files</a>
-  <h1 class="h4 mt-3 text-break">Share {{ file.filename }}</h1>
-  <p>Recipients can download a copy. Sharing again replaces their expiry.</p>
-  <form method="post">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <label for="username">Recipient username</label>
-    <input class="form-control mb-3" id="username" name="username" maxlength="32" required>
-    <label for="seconds">Access duration</label>
-    <select class="form-select mb-3" id="seconds" name="seconds">
-      {% for seconds, label in periods.items() %}
-        <option value="{{ seconds }}" {% if seconds == 3600 %}selected{% endif %}>{{ label }}</option>
-      {% endfor %}
-    </select>
-    <button class="btn w-100">Grant download access</button>
-  </form>
-  <h2 class="h5 mt-4">Active shares</h2>
-  {% for grant, name in grants %}
-    <article class="border-top py-2">
-      <strong>{{ name }}</strong>
-      <p class="small">Expires {{ grant.expires_at|utc_time }}</p>
-      <form method="post" action="{{ url_for('files.revoke', file_id=file.id, recipient_id=grant.recipient_id) }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button class="btn">Revoke</button>
-      </form>
-    </article>
-  {% else %}<p>No active shares.</p>{% endfor %}
+<a href="{{ url_for('auth.dashboard') }}">← Back to my files</a>
+<div class="heading"><h1>Share {{ file.filename }}</h1></div>
+<div class="columns">
+  <section class="panel">
+    <h2>Share a download</h2>
+    <p>Recipients can save a copy. Sharing again replaces their expiry.</p>
+    <form method="post">{{ token() }}
+      <label for="username">Recipient username</label>
+      <input id="username" name="username" maxlength="32" required>
+      <label for="seconds">Access duration</label>
+      <select id="seconds" name="seconds">
+        {% for seconds, label in periods.items() %}
+          <option value="{{ seconds }}" {% if seconds == 3600 %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button class="button full">Grant download access</button>
+    </form>
+  </section>
+  <section class="panel">
+    <h2>Active shares</h2>
+    {% for grant, name in grants %}
+      <article class="entry">
+        <span class="tile">{{ icon('user') }}</span>
+        <div class="grow"><h3>{{ name }}</h3><small>Expires {{ grant.expires_at|utc_time }}</small></div>
+        <form method="post" action="{{ url_for('files.revoke', file_id=file.id, recipient_id=grant.recipient_id) }}">
+          {{ token() }}<button class="button danger">Revoke</button>
+        </form>
+      </article>
+    {% else %}<div class="empty">{{ icon('share',32) }}<h3>No active shares</h3><p>Enter a registered username and select how long access should last.</p></div>{% endfor %}
+  </section>
+</div>
 {% endblock %}

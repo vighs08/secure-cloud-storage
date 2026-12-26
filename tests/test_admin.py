@@ -22,8 +22,8 @@ def sign_in(app, client, credentials):
         user = db.session.scalar(db.select(User).where(User.username == credentials["username"]))
         code = authenticator(user).now()
     response = submit(client, "/mfa", code=code)
-    assert response.location == "/" or b"Save your recovery codes" in response.data
-    assert client.get("/").status_code == 200
+    assert response.location == "/dashboard" or b"Save your recovery codes" in response.data
+    assert client.get("/dashboard").status_code == 200
 
 
 @pytest.fixture
@@ -43,23 +43,23 @@ def test_signup_cannot_promote(app, client, clock):
     submit(client, "/register", email="eve@example.org", role="admin", **credentials)
     sign_in(app, client, credentials)
     assert client.get("/admin/logs").status_code == 403
-    assert submit(client, "/admin/accounts/1/disable", "/").status_code == 403
+    assert submit(client, "/admin/accounts/1/disable", "/dashboard").status_code == 403
     assert app.test_cli_runner().invoke(args=["promote-admin", "eve"]).exit_code == 0
     assert client.get("/admin/").location == "/login"
 
 
 def test_admin_cannot_read_files_and_actions_logged(app, client, account, admin, folder):
     sign_in(app, client, account)
-    submit(client, "/files/upload", "/", file=(io.BytesIO(b"secret"), "private.txt"))
+    submit(client, "/files/upload", "/dashboard", file=(io.BytesIO(b"secret"), "private.txt"))
     blob, = folder.iterdir()
     path = "/files/" + blob.stem
-    assert b"private.txt" not in admin.get("/").data
+    assert b"private.txt" not in admin.get("/dashboard").data
     assert admin.get(path + "/download").status_code == 404
-    assert submit(admin, path + "/delete", "/").status_code == 404
+    assert submit(admin, path + "/delete", "/dashboard").status_code == 404
     assert client.get(path + "/download").data == b"secret"
     blob.write_bytes(b"damaged")
     assert client.get(path + "/download").status_code == 409
-    assert submit(client, path + "/delete", "/").location == "/"
+    assert submit(client, path + "/delete", "/dashboard").location == "/dashboard"
     logs = admin.get("/admin/logs").data
     for text in (b"Upload", b"Download", b"Delete", b"Integrity failure", b"Login", b"Cli promote"):
         assert text in logs
@@ -76,10 +76,10 @@ def test_disable_revokes_all_sessions_and_pending(app, client, account, admin, c
     submit(pending, "/login", **account)
     assert admin.post("/admin/accounts/1/disable").status_code == 400
     assert submit(admin, "/admin/accounts/1/disable", "/admin/").status_code == 302
-    assert client.get("/").location == "/login"
+    assert client.get("/dashboard").location == "/login"
     assert b"Sign-in failed" in submit(client, "/login", **account).data
     submit(admin, "/admin/accounts/1/enable", "/admin/")
-    assert second.get("/").location == "/login"
+    assert second.get("/dashboard").location == "/login"
     assert pending.get("/mfa").location == "/login"
     clock(30)
     sign_in(app, client, account)

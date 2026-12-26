@@ -1,0 +1,52 @@
+<svg class="art" viewBox="0 0 560 480" aria-hidden="true" fill="none">
+  <defs>
+    <linearGradient id="edge"><stop stop-color="#295ec6"/><stop offset=".48" stop-color="#8ddfff"/><stop offset="1" stop-color="#2052f3"/></linearGradient>
+    <linearGradient id="glass" x2="0.25" y2="1"><stop stop-color="#538cff" stop-opacity=".65"/><stop offset="1" stop-color="#082288" stop-opacity=".3"/></linearGradient>
+    <linearGradient id="paper" x1=".2" y1="0" x2=".8" y2="1"><stop stop-color="#f0fbff"/><stop offset=".6" stop-color="#80bdff"/><stop offset="1" stop-color="#2962ed"/></linearGradient>
+    <linearGradient id="shield" x2=".9" y2="1"><stop stop-color="#69ddff"/><stop offset=".42" stop-color="#1874ff"/><stop offset="1" stop-color="#0e299b"/></linearGradient>
+    <radialGradient id="halo"><stop stop-color="#2278ff" stop-opacity=".55"/><stop offset="1" stop-color="#1255f8" stop-opacity="0"/></radialGradient>
+    <filter id="bloom" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="7"/></filter>
+    <path id="plate" d="M109 335 Q91 326 109 317L261 246Q280 237 299 246L451 317Q469 326 451 335L299 406Q280 415 261 406Z"/>
+    <path id="sheet" d="M196 107Q196 93 211 90L316 69L369 112V262Q369 276 355 279L212 308Q196 311 196 296Z"/>
+    <path id="badge" d="M348 173Q386 199 428 204V257Q428 323 348 359Q268 323 268 257V204Q310 199 348 173Z"/>
+  </defs>
+  <ellipse cx="280" cy="265" rx="280" ry="220" fill="url(#halo)"/>
+  <g stroke="#4882f7" opacity=".45">
+    <path d="m114 341-74 34h-34m432-34 80 38h32M165 367l-90 42v27m312-67 92 43v28M114 296l-62-30H19m425 30 59-29h36"/>
+    <ellipse cx="280" cy="330" rx="258" ry="119" stroke-dasharray="3 9"/>
+    <ellipse cx="280" cy="328" rx="218" ry="100"/>
+  </g>
+  <g stroke="url(#edge)" stroke-width="1.5">
+    <use href="#plate" y="34" fill="#0b193f"/>
+    <use href="#plate" y="18" fill="#112d71"/>
+    <use href="#plate" y="15" filter="url(#bloom)" stroke="#278bff" stroke-width="9"/>
+    <use href="#plate" y="12" fill="#1139aa"/>
+    <use href="#plate" fill="url(#glass)"/>
+    <use href="#plate" transform="translate(42 49) scale(.85)" fill="#193fc5" opacity=".6"/>
+  </g>
+  <ellipse cx="276" cy="323" rx="90" ry="17" fill="#60caff" filter="url(#bloom)"/>
+  <g class="float">
+    <g stroke="url(#edge)">
+      <use href="#sheet" x="-38" y="3" fill="url(#glass)" opacity=".5"/>
+      <use href="#sheet" x="-20" y="5" fill="url(#glass)"/>
+      <use href="#sheet" x="-7" y="5" fill="#224fc5"/>
+    </g>
+    <use href="#sheet" fill="url(#paper)" stroke="#d9faff" stroke-width="2"/>
+    <path d="M316 69v42q0 12 12 10l41-9" fill="#477cfc" stroke="#e9fbff" stroke-width="2"/>
+    <path d="m222 137 63-13m-63 40 114-23m-114 48 79-16m-79 42 62-13m-62 39 25-5" stroke="#336adf" opacity=".78" stroke-width="8" stroke-linecap="round"/>
+    <g class="scan"><path d="M154 153 399 103" stroke="#00efff" stroke-width="10" filter="url(#bloom)"/><path d="M154 153 399 103" stroke="#efffff" stroke-width="2"/></g>
+    {% for x,y,w in [(135,120,8),(116,143,5),(147,156,6),(121,187,11),(144,207,5),(99,210,6),(136,235,9),(121,250,5),(394,93,8),(418,124,11),(395,150,6),(447,161,7),(430,178,4)] %}
+      <rect class="pixel" x="{{ x }}" y="{{ y }}" width="{{ w }}" height="{{ w }}" rx="1" fill="{{ '#80e7ff' if loop.index is odd else '#428aff' }}" style="animation-delay:-{{ loop.index * 0.32 }}s"/>
+    {% endfor %}
+    <g transform="rotate(8 348 260)">
+      <use href="#badge" x="-7" y="6" fill="#081864" stroke="#3c73ff" stroke-width="3"/>
+      <use href="#badge" fill="url(#shield)" stroke="#a1ecff" stroke-width="3"/>
+      <use href="#badge" transform="translate(49 37) scale(.86)" stroke="#adf1ff" stroke-opacity=".6" stroke-width="1.5"/>
+      <path d="M348 189v153q65-31 67-85v-42q-36-6-67-26" fill="#05249d" opacity=".23"/>
+      <path d="M328 253v-12a20 20 0 0 1 40 0v12" stroke="#f2fcff" stroke-width="9"/>
+      <rect x="315" y="249" width="66" height="49" rx="10" fill="white"/>
+      <circle cx="348" cy="269" r="7" fill="#2154d9"/><path d="M348 270v13" stroke="#2154d9" stroke-width="6"/>
+    </g>
+  </g>
+  <g stroke="#6bc6ff" stroke-width="2"><path d="M93 74v14m-7-7h14m361 151v16m-8-8h16M413 51v10m-5-5h10M89 287v10m-5-5h10"/></g>
+</svg>

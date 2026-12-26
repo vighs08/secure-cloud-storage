@@ -47,7 +47,7 @@ def client(app):
 def post(client):
     # Exercise CSRF just like a browser, including after session rotation.
     def submit(path, **fields):
-        page = client.get("/" if path == "/logout" else path)
+        page = client.get("/dashboard" if path == "/logout" else path)
         token = re.search(rb'name="csrf_token"[^>]*value="([^"]+)"', page.data)
         return client.post(path, data=dict(fields, csrf_token=token[1].decode()))
     return submit

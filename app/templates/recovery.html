@@ -1,12 +1,11 @@
 {% extends "base.html" %}
+{% block title %}Recovery codes{% endblock %}
 {% block content %}
-  <h1 class="h4">Save your recovery codes</h1>
-  <p>These ten codes are shown once. Save them privately in a password manager.
-     Each works once after your password if your phone is unavailable.</p>
-  <ol class="ps-3">
-    {% for code in codes %}
-      <li class="my-2"><code class="text-break">{{ code }}</code></li>
-    {% endfor %}
-  </ol>
-  <a href="{{ url_for('auth.dashboard') }}" class="btn">Continue to my files</a>
+<section class="panel narrow codes">
+  <span class="tile">{{ icon('key') }}</span>
+  <h1>Save your recovery codes</h1>
+  <p>These ten codes are shown once. Save them privately in a password manager. Each works once after your password if your phone is unavailable.</p>
+  <ol>{% for code in codes %}<li><code>{{ code }}</code></li>{% endfor %}</ol>
+  <a href="{{ url_for('auth.dashboard') }}" class="button full">Continue to my files {{ icon('arrow',18) }}</a>
+</section>
 {% endblock %}

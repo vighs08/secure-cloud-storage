@@ -10,7 +10,7 @@ Start the app from the project folder in PowerShell.
 .\.venv\Scripts\python.exe run.py
 ```
 
-Use http://127.0.0.1:5000/ in both profiles. Register a student and a separate demo_admin account. Enroll demo_admin privately first. In a second PowerShell window run the following.
+Use http://localhost:5000/ in both profiles. Register a student and a separate demo_admin account. Enroll demo_admin privately first. Use an authenticator for the OTP demo or choose Passkey / Windows Hello to demonstrate device verification. In a second PowerShell window run the following.
 
 ```powershell
 # Run from the cloned repository in the second window too.

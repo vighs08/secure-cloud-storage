@@ -1,7 +1,8 @@
 from pathlib import Path
 
 from dotenv import load_dotenv
-from flask import Flask, request
+from flask import Flask, render_template, request
+from werkzeug.exceptions import HTTPException
 from sqlalchemy import event
 
 from .config import settings
@@ -46,9 +47,23 @@ def create_app(overrides=None):
         if request.endpoint == "files.upload":
             request.max_content_length = MAX_BYTES + 64 * 1024  # multipart framing
 
-    @app.errorhandler(413)
-    def too_large(error):
-        return "Request too large. Upload one file of at most 10 MB.", 413
+    @app.errorhandler(HTTPException)
+    def http_error(error):
+        messages = {
+            403: "Your account does not have access to this page.",
+            404: "This page or file is unavailable. A shared link may have expired.",
+            405: "This action is unavailable here. Return to the previous page and try again.",
+            413: "Request too large. Upload one file of at most 10 MB.",
+        }
+        response = error.get_response()
+        response.set_data(render_template("file_error.html", status=error.code,
+                                          message=messages.get(error.code, error.description)))
+        return response
+
+    @app.errorhandler(500)
+    def server_error(error):
+        return render_template("file_error.html", status=500,
+                               message="Something went wrong. Please try again later."), 500
 
     db.init_app(app)
     csrf.init_app(app)

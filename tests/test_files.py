@@ -31,7 +31,7 @@ def signed_in(post, account, clock, otp):
 
 
 def token(client):
-    page = client.get("/")
+    page = client.get("/dashboard")
     return re.search(rb'name="csrf_token"[^>]*value="([^"]+)"', page.data)[1].decode()
 
 
@@ -45,20 +45,20 @@ def upload(client, signed_in):
 
 @pytest.fixture
 def stored(upload, folder):
-    assert upload().location == "/"
+    assert upload().location == "/dashboard"
     return next(folder.glob("*.enc"))
 
 
 def test_round_trip_and_delete(stored, client, app):
     assert UUID(stored.stem).version == 4
     assert b"private notes" not in stored.read_bytes()
-    assert b"notes.txt" in client.get("/").data
+    assert b"notes.txt" in client.get("/dashboard").data
     path = f"/files/{stored.stem}"
     result = client.get(path + "/download")
     assert result.data == b"private notes"
     assert "attachment" in result.headers["Content-Disposition"]
     assert client.post(path + "/delete").status_code == 400
-    assert client.post(path + "/delete", data={"csrf_token": token(client)}).location == "/"
+    assert client.post(path + "/delete", data={"csrf_token": token(client)}).location == "/dashboard"
     assert not stored.exists()
     assert client.get(path + "/download").status_code == 404
     with app.app_context():
@@ -140,7 +140,7 @@ def test_other_user_and_pending_session(stored, post, client, app, account):
         user = db.session.scalar(db.select(User).where(User.username == "bob"))
         code = authenticator(user).now()
     assert b"Save your recovery codes" in post("/mfa", code=code).data
-    assert b"notes.txt" not in client.get("/").data
+    assert b"notes.txt" not in client.get("/dashboard").data
     assert client.get(path + "/download").status_code == 404
     assert client.post(path + "/delete", data={"csrf_token": token(client)}).status_code == 404
     assert stored.exists()
@@ -148,8 +148,8 @@ def test_other_user_and_pending_session(stored, post, client, app, account):
 
 def test_unsafe_names(upload, client, folder):
     assert upload(name="../../").status_code == 400
-    assert upload(name="../../<script> notes.txt").location == "/"
-    assert b"script_notes.txt" in client.get("/").data
+    assert upload(name="../../<script> notes.txt").location == "/dashboard"
+    assert b"script_notes.txt" in client.get("/dashboard").data
     blob, = folder.iterdir()
     assert UUID(blob.stem).version == 4
     result = client.get(f"/files/{blob.stem}/download")
@@ -175,7 +175,7 @@ def test_limit_in_memory(client, signed_in, folder, extra, monkeypatch):
         assert result.status_code == 413
         assert not list(folder.iterdir())
     else:
-        assert result.location == "/" and sum(writes) == size
+        assert result.location == "/dashboard" and sum(writes) == size
         assert next(folder.iterdir()).stat().st_size == size + 16
 
 

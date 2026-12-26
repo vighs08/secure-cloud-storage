@@ -14,6 +14,11 @@ def settings():
     if secure not in ("true", "false"):
         raise ValueError("SESSION_COOKIE_SECURE must be true or false")
     return {
+        **{name: os.getenv(name, "") for name in (
+            "SMTP_HOST", "SMTP_USERNAME", "SMTP_PASSWORD", "SMTP_FROM",
+            "TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_FROM")},
+        "SMTP_PORT": int(os.getenv("SMTP_PORT", "587")),
+        "PASSKEY_ORIGIN": os.getenv("PASSKEY_ORIGIN", "").rstrip("/"),
         "SECRET_KEY": os.getenv("SECRET_KEY"),
         "TOTP_ENCRYPTION_KEY": os.getenv("TOTP_ENCRYPTION_KEY"),
         "FILE_MASTER_KEY": os.getenv("FILE_MASTER_KEY"),

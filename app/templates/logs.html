@@ -1,18 +1,29 @@
 {% extends "base.html" %}
+{% block title %}Audit log{% endblock %}
 {% block content %}
-  <h1 class="h3">Audit log</h1>
-  <nav class="mb-3"><a href="{{ url_for('admin.accounts') }}">Accounts</a> ·
-    <a href="{{ url_for('auth.dashboard') }}">My files</a></nav>
+<div class="heading">
+  <div><div class="kicker">Administration</div><h1>Audit log</h1></div>
+  <a class="button outline" href="{{ url_for('admin.accounts') }}">{{ icon('user',18) }} Accounts</a>
+</div>
+<section class="panel">
+  <p>Latest activity first · All times in UTC</p>
   {% for row in events.items %}
-    <article class="border-top py-2">
-      <strong>{{ row.event|replace('_', ' ')|capitalize }}</strong>
-      <div class="small">{{ row.occurred_at }} UTC · Actor {{ row.actor_id or '—' }}
-        {% if row.target_id %} · Target {{ row.target_id }}{% endif %}</div>
-      {% if row.file_id %}<div class="small text-break">File {{ row.file_id }}</div>{% endif %}
+    {% set warning = 'failure' in row.event or 'denied' in row.event or row.event == 'lockout' %}
+    <article class="entry">
+      <span class="tile {{ 'bad' if warning else '' }}">{{ icon('alert' if warning else 'log') }}</span>
+      <div class="grow"><h3>{{ row.event|replace('_', ' ')|capitalize }}</h3>
+        <small>Actor {{ row.actor_id or '—' }}{% if row.target_id %} · Target {{ row.target_id }}{% endif %}
+        {% if row.file_id %} · File {{ row.file_id }}{% endif %}</small>
+      </div>
+      <time>{{ row.occurred_at }} UTC</time>
     </article>
-  {% else %}<p>No events yet.</p>{% endfor %}
-  <nav>
-    {% if events.has_prev %}<a href="?page={{ events.prev_num }}">Newer</a>{% endif %}
-    {% if events.has_next %}<a href="?page={{ events.next_num }}">Older</a>{% endif %}
-  </nav>
+  {% else %}<div class="empty">{{ icon('log',32) }}<h3>No events yet</h3><p>Sign-ins and file activity will appear here.</p></div>{% endfor %}
+  {% if events.pages > 1 %}
+    <nav class="actions" aria-label="Log pages">
+      {% if events.has_prev %}<a class="button outline" href="?page={{ events.prev_num }}">Newer</a>{% endif %}
+      <small>Page {{ events.page }} of {{ events.pages }}</small>
+      {% if events.has_next %}<a class="button outline" href="?page={{ events.next_num }}">Older</a>{% endif %}
+    </nav>
+  {% endif %}
+</section>
 {% endblock %}

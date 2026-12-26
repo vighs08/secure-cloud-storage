@@ -1,5 +1,10 @@
 {% extends "base.html" %}
+{% block title %}Request error{% endblock %}
 {% block content %}
-  <h1 class="h4" role="alert">{{ message }}</h1>
-  <a href="{{ url_for('auth.dashboard') }}">Return to my files</a>
+<section class="panel narrow">
+  <span class="tile bad">{{ icon('alert') }}</span>
+  <h1>Request error {{ status }}</h1>
+  <p role="alert">{{ message }}</p>
+  <a class="button full" href="{{ url_for('auth.dashboard' if signed else 'auth.home') }}">{{ 'Return to my files' if signed else 'Return home' }}</a>
+</section>
 {% endblock %}
